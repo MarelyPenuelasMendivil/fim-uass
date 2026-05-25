@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solicitudes Pendientes</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+body{
+    background:#f4f6f9;
+    font-family:'Segoe UI', sans-serif;
+}
+
+.sidebar{
+    width:260px;
+    background:#0f172a;
+    min-height:100vh;
+    color:#fff;
+}
+
+.sidebar a{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:12px 18px;
+    color:#cbd5e1;
+    text-decoration:none;
+}
+
+.sidebar a:hover{
+    background:#1e293b;
+    color:#fff;
+}
+
+.header{
+    background:#fff;
+    padding:12px 20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 2px 8px rgba(0,0,0,0.08);
+}
+
+.user-box{
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.user-box img{
+    width:42px;
+    height:42px;
+    border-radius:50%;
+    object-fit:cover;
+}
+
+.card-box{
+    background:#fff;
+    padding:20px;
+    border-radius:14px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.08);
+}
+
+.section-title{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:15px;
+}
+
+.section-left{
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.back-btn{
+    border-radius:12px;
+    transition:.2s;
+    background:#fff;
+}
+
+.back-btn:hover{
+    transform:translateX(-3px);
+    background:#f8fafc;
+}
+</style>
+</head>
+
+<body onload="init()">
+
+<div class="d-flex">
+
+<div class="sidebar">
+    <div class="p-3 text-center border-bottom">
+        <img src="iconogris.png" width="65">
+        <h6>Sistema Préstamos</h6>
+        <small>Alumno</small>
+    </div>
+
+    <a href="dashboard-usuarioNormal.html"><i class="bi bi-speedometer2"></i> Dashboard</a>
+    <a href="mis_prestamos.html"><i class="bi bi-box-arrow-in-down"></i> Mis préstamos</a>
+    <a href="solicitarPrestamo.html"><i class="bi bi-plus-circle"></i> Solicitar préstamo</a>
+    <a href="Historial_prestamos.html"><i class="bi bi-clock-history"></i> Historial</a>
+    <a href="perfil_configuracion.html"><i class="bi bi-person"></i> Perfil</a>
+</div>
+
+<div class="flex-grow-1">
+
+<div class="header">
+    <div>
+        <h6 class="mb-0">Facultad de Ingeniería Mochis</h6>
+        <small>Universidad Autónoma de Sinaloa</small>
+    </div>
+
+    <div class="user-box">
+        <div class="text-end">
+            <div class="fw-bold" id="nombreUsuario"></div>
+            <small id="numeroCuenta"></small>
+        </div>
+        <img id="fotoUsuario" src="usuario.jpg">
+    </div>
+</div>
+
+<div class="p-4">
+
+<div class="section-title">
+
+<div class="section-left">
+
+<button class="btn border shadow-sm px-3 py-2 d-flex align-items-center gap-2 back-btn"
+onclick="regresar()">
+
+<i class="bi bi-arrow-left-circle fs-5"></i>
+<span>Regresar</span>
+
+</button>
+
+<h4 class="fw-bold text-warning mb-0">
+<i class="bi bi-clock-fill"></i> Solicitudes Pendientes
+</h4>
+
+</div>
+
+</div>
+
+<div class="card-box">
+
+<table class="table table-hover align-middle">
+<thead class="table-light">
+<tr>
+<th>Equipo</th>
+<th>Fecha solicitud</th>
+<th>Estado</th>
+<th>Observación</th>
+</tr>
+</thead>
+
+<tbody id="tablaSolicitudes"></tbody>
+</table>
+
+<div id="sinDatos" class="text-center text-muted d-none">
+No tienes solicitudes pendientes
+</div>
+
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+
+const API="http://localhost:5193/api";
+let usuario;
+let numeroCuenta;
+
+function init(){
+
+const raw = localStorage.getItem("usuario");
+
+if(!raw){
+location.href="login.html";
+return;
+}
+
+usuario = JSON.parse(raw);
+
+numeroCuenta = usuario.numeroCuenta || usuario.usuario;
+
+document.getElementById("nombreUsuario").innerText = usuario.nombre || "";
+document.getElementById("numeroCuenta").innerText = numeroCuenta;
+
+if(usuario.foto){
+document.getElementById("fotoUsuario").src =
+"data:image/png;base64," + usuario.foto;
+}
+
+cargarSolicitudes();
+}
+
+function regresar(){
+window.history.back();
+}
+
+async function cargarSolicitudes(){
+
+    try{
+
+        const res = await fetch(`${API}/solicitudes`);
+
+        if(!res.ok) return;
+
+        const data = await res.json();
+
+        const pendientes = data.filter(s => {
+
+            const esUsuario =
+                String(s?.numeroCuenta ?? "") === String(numeroCuenta);
+
+            const estado =
+                String(s?.estadoSolicitud ?? "")
+                    .trim()
+                    .toLowerCase();
+
+            return esUsuario && estado === "pendiente";
+        });
+
+        const tbody = document.getElementById("tablaSolicitudes");
+        const sinDatos = document.getElementById("sinDatos");
+
+        tbody.innerHTML = "";
+
+        if(pendientes.length === 0){
+            sinDatos.classList.remove("d-none");
+            return;
+        }
+
+        sinDatos.classList.add("d-none");
+
+        pendientes.forEach(s => {
+
+            tbody.innerHTML += `
+                <tr>
+                    <td>${s.equipo}</td>
+                    <td>${s.fechaSolicitud}</td>
+                    <td><span class="badge bg-warning">Pendiente</span></td>
+                    <td>-</td>
+                </tr>
+            `;
+        });
+
+    }
+    catch(error){
+        console.log(error);
+    }
+}
+
+</script>
+
+</body>
+</html>

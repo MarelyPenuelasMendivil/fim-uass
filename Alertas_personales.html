@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alertas Personales</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+    .back-btn{
+    transition:.2s;
+    border-radius:12px;
+}
+
+.back-btn:hover{
+    transform:translateX(-3px);
+    background:#f8fafc;
+    color:#0f172a !important;
+}
+body{
+    background:#f4f6f9;
+    font-family:'Segoe UI', sans-serif;
+}
+
+.sidebar{
+    width:260px;
+    background:#0f172a;
+    min-height:100vh;
+    color:#fff;
+}
+
+.sidebar a{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:12px 18px;
+    color:#cbd5e1;
+    text-decoration:none;
+}
+
+.sidebar a:hover{
+    background:#1e293b;
+    color:#fff;
+}
+
+.header{
+    background:#fff;
+    padding:12px 20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 2px 8px rgba(0,0,0,0.08);
+}
+
+.user-box{
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.user-box img{
+    width:42px;
+    height:42px;
+    border-radius:50%;
+    object-fit:cover;
+}
+
+.card-box{
+    background:#fff;
+    padding:20px;
+    border-radius:14px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.08);
+}
+
+.back-btn{
+    transition:.2s;
+    border-radius:12px;
+    background:#fff;
+}
+
+.back-btn:hover{
+    transform:translateX(-3px);
+    background:#f8fafc;
+}
+</style>
+</head>
+
+<body onload="init()">
+
+<div class="d-flex">
+
+<div class="sidebar">
+    <div class="p-3 text-center border-bottom">
+        <img src="iconogris.png" width="65">
+        <h6>Sistema Préstamos</h6>
+        <small>Alumno</small>
+    </div>
+
+    <a href="dashboard-usuarioNormal.html"><i class="bi bi-speedometer2"></i> Dashboard</a>
+    <a href="mis_prestamos.html"><i class="bi bi-box-arrow-in-down"></i> Mis préstamos</a>
+    <a href="solicitarPrestamo.html"><i class="bi bi-plus-circle"></i> Solicitar préstamo</a>
+    <a href="Historial_prestamos.html"><i class="bi bi-clock-history"></i> Historial</a>
+    <a href="perfil_configuracion.html"><i class="bi bi-person"></i> Perfil</a>
+</div>
+
+<div class="flex-grow-1">
+
+<div class="header">
+    <div>
+        <h6 class="mb-0">Facultad de Ingeniería Mochis</h6>
+        <small>Universidad Autónoma de Sinaloa</small>
+    </div>
+
+    <div class="user-box">
+        <div class="text-end">
+            <div class="fw-bold" id="nombreUsuario"></div>
+            <small id="numeroCuenta"></small>
+        </div>
+        <img id="fotoUsuario" src="usuario.jpg">
+        <button class="btn btn-danger btn-sm" onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i>
+        </button>
+    </div>
+</div>
+
+<div class="p-4">
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+
+<div class="d-flex align-items-center gap-3">
+
+<button class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-2 px-3 py-2 back-btn"
+onclick="regresar()">
+
+<i class="bi bi-arrow-left"></i>
+Regresar
+
+</button>
+
+<h4 class="text-danger mb-0">Alertas personales</h4>
+
+</div>
+
+</div>
+
+<div class="card-box" id="contenedorAlertas"></div>
+
+</div>
+</div>
+</div>
+
+<script>
+
+const API="http://localhost:5193/api";
+let usuario;
+
+function init(){
+
+usuario = JSON.parse(localStorage.getItem("usuario"));
+
+if(!usuario){
+location.href="login.html";
+return;
+}
+
+document.getElementById("nombreUsuario").innerText = usuario.nombre || "";
+document.getElementById("numeroCuenta").innerText = usuario.numeroCuenta || "";
+
+if(usuario.foto){
+document.getElementById("fotoUsuario").src =
+"data:image/png;base64," + usuario.foto;
+}
+
+cargarAlertas();
+}
+
+function regresar(){
+if(window.history.length > 1){
+history.back();
+}else{
+location.href="Historial_prestamos.html";
+}
+}
+
+async function cargarAlertas(){
+
+try{
+
+let res = await fetch(`${API}/advertencias/${usuario.id}`);
+
+if(!res.ok){
+document.getElementById("contenedorAlertas").innerHTML =
+`<div class="alert alert-warning">No se pudieron cargar las alertas</div>`;
+return;
+}
+
+let data = await res.json();
+
+let contenedor = document.getElementById("contenedorAlertas");
+contenedor.innerHTML = "";
+
+if(!data || data.length === 0){
+contenedor.innerHTML = `<div class="alert alert-success">No tienes alertas</div>`;
+return;
+}
+
+data.forEach(a => {
+
+let texto = (a.motivo || "").toLowerCase();
+
+let color = "info";
+
+if(texto.includes("crit")) color = "danger";
+else if(texto.includes("urg")) color = "warning";
+
+let div = document.createElement("div");
+div.className = `alert alert-${color}`;
+
+div.innerHTML = `
+<strong>Advertencia</strong><br>
+${a.motivo}<br>
+<small>${a.fecha}</small>
+`;
+
+contenedor.appendChild(div);
+
+});
+
+}catch(err){
+document.getElementById("contenedorAlertas").innerHTML =
+`<div class="alert alert-danger">Error al cargar alertas</div>`;
+}
+
+}
+
+function logout(){
+localStorage.clear();
+location.href="login.html";
+}
+
+</script>
+
+</body>
+</html>
